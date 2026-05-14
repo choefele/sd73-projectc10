@@ -1,0 +1,4 @@
+node_modules
+dist
+coverage
+BACKEND_IMPLEMENTATION_*.md
