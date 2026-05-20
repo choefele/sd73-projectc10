@@ -39,21 +39,21 @@ Build a backend-only eCommerce API. The API allows clients to list and manage us
 
 ### CRUD Endpoints
 
-| ID | Requirement | Description |
-| --- | --- | --- |
-| FR019 | Users CRUD | `GET /users`, `POST /users`, `GET /users/:id`, `PUT /users/:id`, `DELETE /users/:id`. |
-| FR020 | Products CRUD | `GET /products` with optional `?categoryId=` filter, `POST /products`, `GET /products/:id`, `PUT /products/:id`, `DELETE /products/:id`. |
-| FR021 | Categories CRUD | `GET /categories`, `POST /categories`, `GET /categories/:id`, `PUT /categories/:id`, `DELETE /categories/:id`. |
-| FR022 | Orders CRUD | `GET /orders`, `POST /orders`, `GET /orders/:id`, `PUT /orders/:id`, `DELETE /orders/:id`. |
+| ID    | Requirement     | Description                                                                                                                              |
+| ----- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| FR019 | Users CRUD      | `GET /users`, `POST /users`, `GET /users/:id`, `PUT /users/:id`, `DELETE /users/:id`.                                                    |
+| FR020 | Products CRUD   | `GET /products` with optional `?categoryId=` filter, `POST /products`, `GET /products/:id`, `PUT /products/:id`, `DELETE /products/:id`. |
+| FR021 | Categories CRUD | `GET /categories`, `POST /categories`, `GET /categories/:id`, `PUT /categories/:id`, `DELETE /categories/:id`.                           |
+| FR022 | Orders CRUD     | `GET /orders`, `POST /orders`, `GET /orders/:id`, `PUT /orders/:id`, `DELETE /orders/:id`.                                               |
 
 ### Business Rules
 
-| ID | Requirement | Description |
-| --- | --- | --- |
-| FR016 | Product-Category Integrity | Create/update product must fail if any provided `categoryIds` entry does not reference an existing category. Products may have zero, one, or many categories. |
-| FR017 | Order Integrity | Create/update order must fail if `userId` or any `productId` does not exist. |
-| FR018 | Order Total Calculation | Compute `total` from current product prices multiplied by requested quantities during order create/update on the server. |
-| FR015 | Response Shaping | Exclude sensitive fields such as `password`; convert MongoDB-specific fields into generic API fields by exposing `id`, hiding `_id`/`__v`, and preserving `createdAt`/`updatedAt`. |
+| ID    | Requirement                | Description                                                                                                                                                                        |
+| ----- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR016 | Product-Category Integrity | Create/update product must fail if any provided `categoryIds` entry does not reference an existing category. Products may have zero, one, or many categories.                      |
+| FR017 | Order Integrity            | Create/update order must fail if `userId` or any `productId` does not exist.                                                                                                       |
+| FR018 | Order Total Calculation    | Compute `total` from current product prices multiplied by requested quantities during order create/update on the server.                                                           |
+| FR015 | Response Shaping           | Exclude sensitive fields such as `password`; convert MongoDB-specific fields into generic API fields by exposing `id`, hiding `_id`/`__v`, and preserving `createdAt`/`updatedAt`. |
 
 ### Validation Rules
 
@@ -546,40 +546,40 @@ Order response shape:
 
 ## Decisions Log
 
-| Date | Decision | Rationale |
-| --- | --- | --- |
-| 2026-05-14 | Start from an empty project directory. | The target workspace has no existing source files or git metadata. |
-| 2026-05-14 | Build a backend-only eCommerce API. | User specified products, categories, users, and orders with no frontend. |
-| 2026-05-14 | Use MongoDB with Mongoose models. | User provided data model requirements explicitly labeled as Mongoose. |
-| 2026-05-14 | No authentication or authorization in version 1. | User specified anonymous users only and no auth yet. |
-| 2026-05-14 | Use Node.js, Express, Mongoose, Zod, and TypeScript. | User selected this stack explicitly. |
-| 2026-05-14 | Use the `choefele/sd73-swd` Express template as the stack reference. | User requested that repo's `express` project as the template. |
-| 2026-05-14 | Use Vitest, Supertest, and mongodb-memory-server for tests. | This matches the referenced Express template. |
-| 2026-05-14 | Use unprefixed REST routes. | User selected `/users`, `/products`, etc. |
-| 2026-05-14 | Return bare arrays/objects instead of response envelopes. | User selected bare arrays for lists and direct objects for creates. |
-| 2026-05-14 | Return `204 No Content` for successful deletes. | User selected empty delete responses. |
-| 2026-05-14 | Treat `PUT` as full object update. | User selected full-object `PUT` semantics. |
-| 2026-05-14 | Hash stored passwords with bcrypt. | User selected bcrypt despite no authentication in version 1. |
-| 2026-05-14 | Require model fields except optional product `categoryIds`, and validate email, price, and quantity. | User selected all fields required, then revised product categories to optional many. |
-| 2026-05-14 | Return `409 Conflict` for duplicate email. | User selected `409`. |
-| 2026-05-14 | Return `404` for invalid MongoDB ObjectId route params. | User selected `404`. |
-| 2026-05-14 | Block deletes that would break category/product/order references. | User selected no referential deletes. |
-| 2026-05-14 | Populate category details in product responses and user/product details in order responses. | User selected embedded related details. |
-| 2026-05-14 | Return `400` for validation errors and `409` for referential integrity errors. | User selected these status codes. |
-| 2026-05-14 | Return all records from list endpoints in version 1. | User selected no pagination. |
-| 2026-05-14 | Include seed data support. | User selected seed data. |
-| 2026-05-14 | Do not include CI; local scripts are enough. | User selected local scripts. |
-| 2026-05-14 | Keep deployment out of scope. | User selected deployment out of scope. |
-| 2026-05-14 | Use MongoDB Atlas through a user-provided connection string. | User said the online Atlas database already exists and the connection string will be provided when needed. |
-| 2026-05-14 | Products can have zero, one, or many categories. | User revised product categories to be optional with `0..n` categories allowed. |
-| 2026-05-14 | Generate Swagger/OpenAPI docs. | User requested generated Swagger docs instead of README-only API docs. |
-| 2026-05-14 | Use the confirmed request body shapes for users, categories, products, and orders. | User approved the proposed shapes, with product categories revised to optional many. |
-| 2026-05-14 | Seed 2 users, 3 categories, 5 products, and 2 orders. | User approved the proposed default seed dataset. |
-| 2026-05-14 | Orders must contain at least one product item. | User approved the recommendation. |
-| 2026-05-14 | Let Codex choose the Swagger/OpenAPI library. | User approved the recommendation to choose the cleanest Express + TypeScript + Zod option. |
-| 2026-05-14 | Generate an importable Postman collection. | User requested a file for trying the API in Postman. |
-| 2026-05-14 | Scaffold equivalent files directly instead of copying the template verbatim. | User selected this architecture choice. |
-| 2026-05-14 | Use generic response serialization instead of mandating Mongoose virtuals. | User wants MongoDB-specific fields transformed into generic API fields while preserving timestamps. |
-| 2026-05-14 | Use `lean()` where applicable. | User requested best performance where it fits cleanly. |
-| 2026-05-14 | Add Prettier with local config and suggest linting best practices. | User requested formatting and linting guidance beyond TypeScript. |
-| 2026-05-14 | Tests must cover acceptance criteria and pass before completion. | User requested implementation tests for acceptance criteria and passing verification. |
+| Date       | Decision                                                                                             | Rationale                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 2026-05-14 | Start from an empty project directory.                                                               | The target workspace has no existing source files or git metadata.                                         |
+| 2026-05-14 | Build a backend-only eCommerce API.                                                                  | User specified products, categories, users, and orders with no frontend.                                   |
+| 2026-05-14 | Use MongoDB with Mongoose models.                                                                    | User provided data model requirements explicitly labeled as Mongoose.                                      |
+| 2026-05-14 | No authentication or authorization in version 1.                                                     | User specified anonymous users only and no auth yet.                                                       |
+| 2026-05-14 | Use Node.js, Express, Mongoose, Zod, and TypeScript.                                                 | User selected this stack explicitly.                                                                       |
+| 2026-05-14 | Use the `choefele/sd73-swd` Express template as the stack reference.                                 | User requested that repo's `express` project as the template.                                              |
+| 2026-05-14 | Use Vitest, Supertest, and mongodb-memory-server for tests.                                          | This matches the referenced Express template.                                                              |
+| 2026-05-14 | Use unprefixed REST routes.                                                                          | User selected `/users`, `/products`, etc.                                                                  |
+| 2026-05-14 | Return bare arrays/objects instead of response envelopes.                                            | User selected bare arrays for lists and direct objects for creates.                                        |
+| 2026-05-14 | Return `204 No Content` for successful deletes.                                                      | User selected empty delete responses.                                                                      |
+| 2026-05-14 | Treat `PUT` as full object update.                                                                   | User selected full-object `PUT` semantics.                                                                 |
+| 2026-05-14 | Hash stored passwords with bcrypt.                                                                   | User selected bcrypt despite no authentication in version 1.                                               |
+| 2026-05-14 | Require model fields except optional product `categoryIds`, and validate email, price, and quantity. | User selected all fields required, then revised product categories to optional many.                       |
+| 2026-05-14 | Return `409 Conflict` for duplicate email.                                                           | User selected `409`.                                                                                       |
+| 2026-05-14 | Return `404` for invalid MongoDB ObjectId route params.                                              | User selected `404`.                                                                                       |
+| 2026-05-14 | Block deletes that would break category/product/order references.                                    | User selected no referential deletes.                                                                      |
+| 2026-05-14 | Populate category details in product responses and user/product details in order responses.          | User selected embedded related details.                                                                    |
+| 2026-05-14 | Return `400` for validation errors and `409` for referential integrity errors.                       | User selected these status codes.                                                                          |
+| 2026-05-14 | Return all records from list endpoints in version 1.                                                 | User selected no pagination.                                                                               |
+| 2026-05-14 | Include seed data support.                                                                           | User selected seed data.                                                                                   |
+| 2026-05-14 | Do not include CI; local scripts are enough.                                                         | User selected local scripts.                                                                               |
+| 2026-05-14 | Keep deployment out of scope.                                                                        | User selected deployment out of scope.                                                                     |
+| 2026-05-14 | Use MongoDB Atlas through a user-provided connection string.                                         | User said the online Atlas database already exists and the connection string will be provided when needed. |
+| 2026-05-14 | Products can have zero, one, or many categories.                                                     | User revised product categories to be optional with `0..n` categories allowed.                             |
+| 2026-05-14 | Generate Swagger/OpenAPI docs.                                                                       | User requested generated Swagger docs instead of README-only API docs.                                     |
+| 2026-05-14 | Use the confirmed request body shapes for users, categories, products, and orders.                   | User approved the proposed shapes, with product categories revised to optional many.                       |
+| 2026-05-14 | Seed 2 users, 3 categories, 5 products, and 2 orders.                                                | User approved the proposed default seed dataset.                                                           |
+| 2026-05-14 | Orders must contain at least one product item.                                                       | User approved the recommendation.                                                                          |
+| 2026-05-14 | Let Codex choose the Swagger/OpenAPI library.                                                        | User approved the recommendation to choose the cleanest Express + TypeScript + Zod option.                 |
+| 2026-05-14 | Generate an importable Postman collection.                                                           | User requested a file for trying the API in Postman.                                                       |
+| 2026-05-14 | Scaffold equivalent files directly instead of copying the template verbatim.                         | User selected this architecture choice.                                                                    |
+| 2026-05-14 | Use generic response serialization instead of mandating Mongoose virtuals.                           | User wants MongoDB-specific fields transformed into generic API fields while preserving timestamps.        |
+| 2026-05-14 | Use `lean()` where applicable.                                                                       | User requested best performance where it fits cleanly.                                                     |
+| 2026-05-14 | Add Prettier with local config and suggest linting best practices.                                   | User requested formatting and linting guidance beyond TypeScript.                                          |
+| 2026-05-14 | Tests must cover acceptance criteria and pass before completion.                                     | User requested implementation tests for acceptance criteria and passing verification.                      |

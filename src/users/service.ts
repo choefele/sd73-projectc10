@@ -1,12 +1,8 @@
-import bcrypt from "bcrypt";
-
 import { conflict, notFound } from "../shared/errors.js";
 import { ensureObjectId } from "../shared/ids.js";
 import { OrderModel } from "../orders/model.js";
 import { UserModel } from "./model.js";
 import type { UserInput } from "./schemas.js";
-
-const hashPassword = (password: string) => bcrypt.hash(password, 10);
 
 export const listUsers = () => UserModel.find().lean().exec();
 
@@ -25,10 +21,14 @@ export const createUser = async (input: UserInput) => {
     throw conflict("User email already exists");
   }
 
+  const existingClerkUser = await UserModel.exists({ clerkUserId: input.clerkUserId });
+  if (existingClerkUser) {
+    throw conflict("User Clerk id already exists");
+  }
+
   const created = await UserModel.create({
     ...input,
     email: input.email.toLowerCase(),
-    password: await hashPassword(input.password),
   });
 
   return created.toObject();
@@ -46,9 +46,14 @@ export const updateUser = async (id: string, input: UserInput) => {
     throw conflict("User email already exists");
   }
 
+  const clerkUserOwner = await UserModel.findOne({ clerkUserId: input.clerkUserId }).lean().exec();
+  if (clerkUserOwner && clerkUserOwner._id.toString() !== userId.toString()) {
+    throw conflict("User Clerk id already exists");
+  }
+
   existing.name = input.name;
   existing.email = input.email.toLowerCase();
-  existing.password = await hashPassword(input.password);
+  existing.clerkUserId = input.clerkUserId;
   await existing.save();
 
   return existing.toObject();

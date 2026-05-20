@@ -8,7 +8,7 @@ export const api = () => request(app);
 export const userPayload = (email = "user@example.com") => ({
   name: "Test User",
   email,
-  password: "secret",
+  clerkUserId: `user_${email.replace(/[^a-z0-9]/gi, "_")}`,
 });
 
 export const createUser = async (email = "user@example.com") => {
@@ -37,10 +37,14 @@ export const createProduct = async (categoryIds: string[] = [], price = 25) => {
 };
 
 export const createOrder = async (
-  userId: string,
+  clerkUserId: string,
   products: Array<{ productId: string; quantity: number }>,
 ) => {
-  const response = await api().post("/orders").send({ userId, products }).expect(201);
+  const response = await api()
+    .post("/orders")
+    .set("x-test-clerk-user-id", clerkUserId)
+    .send({ products })
+    .expect(201);
   return response.body;
 };
 

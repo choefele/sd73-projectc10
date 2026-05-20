@@ -6,7 +6,6 @@ const objectIdString = z.string().refine(isObjectId, "must be a valid ObjectId")
 
 export const orderInputSchema = z
   .object({
-    userId: objectIdString,
     products: z
       .array(
         z

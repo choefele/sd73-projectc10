@@ -68,7 +68,7 @@ describe("products API", () => {
   it("blocks deleting products that orders reference", async () => {
     const user = await createUser();
     const product = await createProduct([], 10);
-    await createOrder(user.id, [{ productId: product.id, quantity: 1 }]);
+    await createOrder(user.clerkUserId, [{ productId: product.id, quantity: 1 }]);
 
     const response = await api().delete(`/products/${product.id}`).expect(409);
     expect(response.body.error).toContain("Product cannot be deleted");

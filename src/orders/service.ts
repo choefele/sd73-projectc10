@@ -3,7 +3,6 @@ import { Types } from "mongoose";
 import { ProductModel } from "../products/model.js";
 import { badRequest, notFound } from "../shared/errors.js";
 import { ensureObjectId } from "../shared/ids.js";
-import { UserModel } from "../users/model.js";
 import { OrderModel } from "./model.js";
 import type { OrderInput } from "./schemas.js";
 
@@ -27,16 +26,13 @@ const shapeOrder = (order: OrderRecord) => {
   };
 };
 
-const findOrder = (id: string) =>
-  OrderModel.findById(ensureObjectId(id)).populate("userId").populate("products.productId").lean();
+const findOrder = (userId: string, id: string) =>
+  OrderModel.findOne({ _id: ensureObjectId(id), userId: toObjectId(userId) })
+    .populate("userId")
+    .populate("products.productId")
+    .lean();
 
-const prepareOrder = async (input: OrderInput) => {
-  const userId = toObjectId(input.userId);
-  const userExists = await UserModel.exists({ _id: userId });
-  if (!userExists) {
-    throw badRequest("User does not exist");
-  }
-
+const prepareOrder = async (userId: string, input: OrderInput) => {
   const productIds = [...new Set(input.products.map((item) => item.productId))];
   const products = await ProductModel.find({ _id: { $in: productIds.map(toObjectId) } })
     .lean()
@@ -57,7 +53,7 @@ const prepareOrder = async (input: OrderInput) => {
   }, 0);
 
   return {
-    userId,
+    userId: toObjectId(userId),
     products: input.products.map((item) => ({
       productId: toObjectId(item.productId),
       quantity: item.quantity,
@@ -66,8 +62,8 @@ const prepareOrder = async (input: OrderInput) => {
   };
 };
 
-export const listOrders = async () => {
-  const orders = await OrderModel.find()
+export const listOrders = async (userId: string) => {
+  const orders = await OrderModel.find({ userId: toObjectId(userId) })
     .populate("userId")
     .populate("products.productId")
     .lean()
@@ -75,8 +71,8 @@ export const listOrders = async () => {
   return orders.map((order) => shapeOrder(order));
 };
 
-export const getOrder = async (id: string) => {
-  const order = await findOrder(id).exec();
+export const getOrder = async (userId: string, id: string) => {
+  const order = await findOrder(userId, id).exec();
   if (!order) {
     throw notFound();
   }
@@ -84,15 +80,16 @@ export const getOrder = async (id: string) => {
   return shapeOrder(order);
 };
 
-export const createOrder = async (input: OrderInput) => {
-  const created = await OrderModel.create(await prepareOrder(input));
-  return getOrder(created.id);
+export const createOrder = async (userId: string, input: OrderInput) => {
+  const created = await OrderModel.create(await prepareOrder(userId, input));
+  return getOrder(userId, created.id);
 };
 
-export const updateOrder = async (id: string, input: OrderInput) => {
+export const updateOrder = async (userId: string, id: string, input: OrderInput) => {
   const orderId = ensureObjectId(id);
-  const update = await prepareOrder(input);
-  const updated = await OrderModel.findByIdAndUpdate(orderId, update, {
+  const localUserId = toObjectId(userId);
+  const update = await prepareOrder(userId, input);
+  const updated = await OrderModel.findOneAndUpdate({ _id: orderId, userId: localUserId }, update, {
     returnDocument: "after",
     runValidators: true,
   }).exec();
@@ -101,11 +98,16 @@ export const updateOrder = async (id: string, input: OrderInput) => {
     throw notFound();
   }
 
-  return getOrder(updated.id);
+  return getOrder(userId, updated.id);
 };
 
-export const deleteOrder = async (id: string) => {
-  const deleted = await OrderModel.findByIdAndDelete(ensureObjectId(id)).lean().exec();
+export const deleteOrder = async (userId: string, id: string) => {
+  const deleted = await OrderModel.findOneAndDelete({
+    _id: ensureObjectId(id),
+    userId: toObjectId(userId),
+  })
+    .lean()
+    .exec();
   if (!deleted) {
     throw notFound();
   }

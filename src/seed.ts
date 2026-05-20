@@ -30,8 +30,8 @@ await Promise.all([
 ]);
 
 const [alice, ben] = await Promise.all([
-  createUser({ name: "Alice Chen", email: "alice@example.com", password: "password123" }),
-  createUser({ name: "Ben Rivera", email: "ben@example.com", password: "password123" }),
+  createUser({ name: "Alice Chen", email: "alice@example.com", clerkUserId: "user_seed_alice" }),
+  createUser({ name: "Ben Rivera", email: "ben@example.com", clerkUserId: "user_seed_ben" }),
 ]);
 
 const [apparel, electronics, home] = await Promise.all([
@@ -74,15 +74,13 @@ const [shirt, headphones, lamp, giftCard, smartThermostat] = await Promise.all([
 ]);
 
 await Promise.all([
-  createOrder({
-    userId: resourceId(alice),
+  createOrder(resourceId(alice), {
     products: [
       { productId: resourceId(shirt), quantity: 2 },
       { productId: resourceId(headphones), quantity: 1 },
     ],
   }),
-  createOrder({
-    userId: resourceId(ben),
+  createOrder(resourceId(ben), {
     products: [
       { productId: resourceId(lamp), quantity: 1 },
       { productId: resourceId(giftCard), quantity: 1 },

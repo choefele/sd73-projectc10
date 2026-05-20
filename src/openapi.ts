@@ -18,11 +18,11 @@ const timestamps = {
 
 const userRequest = {
   type: "object",
-  required: ["name", "email", "password"],
+  required: ["name", "email", "clerkUserId"],
   properties: {
     name: { type: "string" },
     email: { type: "string", format: "email" },
-    password: { type: "string" },
+    clerkUserId: { type: "string" },
   },
 };
 
@@ -50,9 +50,8 @@ const productRequest = {
 
 const orderRequest = {
   type: "object",
-  required: ["userId", "products"],
+  required: ["products"],
   properties: {
-    userId: { type: "string" },
     products: {
       type: "array",
       minItems: 1,
@@ -71,11 +70,12 @@ const orderRequest = {
 const schemas = {
   User: {
     type: "object",
-    required: ["id", "name", "email", "createdAt", "updatedAt"],
+    required: ["id", "name", "email", "clerkUserId", "createdAt", "updatedAt"],
     properties: {
       id: { type: "string" },
       name: { type: "string" },
       email: { type: "string", format: "email" },
+      clerkUserId: { type: "string" },
       ...timestamps,
     },
   },
@@ -135,16 +135,24 @@ const jsonBody = (schema: object) => ({
   },
 });
 
+const bearerSecurity = { security: [{ bearerAuth: [] }] };
+const authErrorResponses = {
+  "401": errorResponse,
+  "403": errorResponse,
+};
+
 const resourcePaths = (
   collection: string,
   tag: string,
   requestSchema: object,
   responseSchema: string,
   queryParameters: object[] = [],
+  protectedResource = false,
 ) => ({
   [`/${collection}`]: {
     get: {
       tags: [tag],
+      ...(protectedResource ? bearerSecurity : {}),
       parameters: queryParameters,
       responses: {
         "200": {
@@ -155,10 +163,12 @@ const resourcePaths = (
             },
           },
         },
+        ...(protectedResource ? authErrorResponses : {}),
       },
     },
     post: {
       tags: [tag],
+      ...(protectedResource ? bearerSecurity : {}),
       requestBody: jsonBody(requestSchema),
       responses: {
         "201": {
@@ -169,12 +179,14 @@ const resourcePaths = (
         },
         "400": errorResponse,
         "409": errorResponse,
+        ...(protectedResource ? authErrorResponses : {}),
       },
     },
   },
   [`/${collection}/{id}`]: {
     get: {
       tags: [tag],
+      ...(protectedResource ? bearerSecurity : {}),
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
       responses: {
         "200": {
@@ -184,10 +196,12 @@ const resourcePaths = (
           },
         },
         "404": errorResponse,
+        ...(protectedResource ? authErrorResponses : {}),
       },
     },
     put: {
       tags: [tag],
+      ...(protectedResource ? bearerSecurity : {}),
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
       requestBody: jsonBody(requestSchema),
       responses: {
@@ -200,15 +214,18 @@ const resourcePaths = (
         "400": errorResponse,
         "404": errorResponse,
         "409": errorResponse,
+        ...(protectedResource ? authErrorResponses : {}),
       },
     },
     delete: {
       tags: [tag],
+      ...(protectedResource ? bearerSecurity : {}),
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
       responses: {
         "204": { description: `${tag} deleted` },
         "404": errorResponse,
         "409": errorResponse,
+        ...(protectedResource ? authErrorResponses : {}),
       },
     },
   },
@@ -231,9 +248,16 @@ export const openApiDocument = {
         schema: { type: "string" },
       },
     ]),
-    ...resourcePaths("orders", "Orders", orderRequest, "Order"),
+    ...resourcePaths("orders", "Orders", orderRequest, "Order", [], true),
   },
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+      },
+    },
     schemas,
   },
 };

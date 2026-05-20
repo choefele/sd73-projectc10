@@ -6,11 +6,92 @@
   "variable": [
     { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
     { "key": "userId", "value": "" },
+    { "key": "clerkApiUrl", "value": "https://api.clerk.com/v1" },
+    { "key": "clerkSecretKey", "value": "" },
+    { "key": "clerkUserId", "value": "user_..." },
+    { "key": "clerkSessionId", "value": "" },
+    { "key": "clerkSessionToken", "value": "" },
     { "key": "categoryId", "value": "" },
     { "key": "productId", "value": "" },
     { "key": "orderId", "value": "" }
   ],
   "item": [
+    {
+      "name": "Clerk Auth Setup",
+      "description": "No-frontend testing flow. Set clerkSecretKey to your Clerk secret key and clerkUserId to the Clerk user id you want to test as. Run Create Clerk Session, then Create Clerk Session Token. The token request stores clerkSessionToken for the protected Orders folder. Do not commit or share real Clerk secret keys.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{clerkSecretKey}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Create Clerk Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Clerk session was created', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.id, 'session id').to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "if (body.id) {",
+                  "  pm.collectionVariables.set('clerkSessionId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{clerkApiUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{clerkUserId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Clerk Session Token",
+          "description": "Creates a short-lived session JWT for the session id saved by Create Clerk Session. Re-run this request when clerkSessionToken expires.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const token = body.jwt || body.token;",
+                  "",
+                  "pm.test('Clerk session token was created', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(token, 'session JWT').to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "if (token) {",
+                  "  pm.collectionVariables.set('clerkSessionToken', token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{clerkApiUrl}}/sessions/{{clerkSessionId}}/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Users",
       "item": [
@@ -23,7 +104,7 @@
             "url": "{{baseUrl}}/users",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Alice Chen\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"password123\"\n}"
+              "raw": "{\n  \"name\": \"Alice Chen\",\n  \"email\": \"alice@example.com\",\n  \"clerkUserId\": \"{{clerkUserId}}\"\n}"
             }
           }
         },
@@ -39,7 +120,7 @@
             "url": "{{baseUrl}}/users/{{userId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Alice Chen\",\n  \"email\": \"alice.updated@example.com\",\n  \"password\": \"new-password\"\n}"
+              "raw": "{\n  \"name\": \"Alice Chen\",\n  \"email\": \"alice.updated@example.com\",\n  \"clerkUserId\": \"{{clerkUserId}}\"\n}"
             }
           }
         },
@@ -55,7 +136,7 @@
             "url": "{{baseUrl}}/users",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Bad\",\n  \"email\": \"not-email\",\n  \"password\": \"secret\"\n}"
+              "raw": "{\n  \"name\": \"Bad\",\n  \"email\": \"not-email\",\n  \"clerkUserId\": \"{{clerkUserId}}\"\n}"
             }
           }
         }
@@ -152,6 +233,11 @@
     },
     {
       "name": "Orders",
+      "description": "Protected by Clerk. Paste a valid Clerk session JWT into clerkSessionToken, set clerkUserId to the matching Clerk user id, create or update a local user with that clerkUserId, then call these requests. Clear clerkSessionToken to verify 401 responses.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{clerkSessionToken}}", "type": "string" }]
+      },
       "item": [
         { "name": "List Orders", "request": { "method": "GET", "url": "{{baseUrl}}/orders" } },
         {
@@ -162,7 +248,7 @@
             "url": "{{baseUrl}}/orders",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}"
+              "raw": "{\n  \"products\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}"
             }
           }
         },
@@ -178,7 +264,7 @@
             "url": "{{baseUrl}}/orders/{{orderId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+              "raw": "{\n  \"products\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
             }
           }
         },
@@ -194,7 +280,7 @@
             "url": "{{baseUrl}}/orders",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"products\": []\n}"
+              "raw": "{\n  \"products\": []\n}"
             }
           }
         }
